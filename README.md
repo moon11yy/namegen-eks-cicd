@@ -108,7 +108,7 @@ The project uses GitHub Actions for Continuous Integration and Continuous Deploy
 Pipeline workflow:
 
 1. Developer pushes code to GitHub.
-2. GitHub Actions starts automatically.
+2. Developer manually triggers the GitHub Actions workflow.
 3. Docker image is built.
 4. Image is pushed to Amazon ECR.
 5. kubectl connects to Amazon EKS.
@@ -116,6 +116,77 @@ Pipeline workflow:
 7. Kubernetes performs a rolling update.
 
 The workflow authenticates to AWS using GitHub OIDC without storing long-term AWS credentials.
+
+---
+
+## Secrets Management
+
+### MongoDB Credentials
+
+The `.env` and `k8s/mongodb-secret.yaml` files included in this
+repository contain demonstration values only.
+
+These values are provided as configuration templates and must
+be replaced with strong, unique credentials before deployment.
+
+Real credentials must never be committed to GitHub.
+
+### Local Environment
+
+Update the local `.env` file with your own MongoDB credentials.
+
+Ensure that any file containing real credentials is excluded
+from Git version control.
+
+### Kubernetes Secrets
+
+The application retrieves MongoDB credentials through a
+Kubernetes Secret named `mongodb-secret` in the `namegen`
+namespace.
+
+Create the namespace:
+
+```bash
+kubectl apply -f k8s/namespace.yaml
+```
+
+Configure the MongoDB Secret using your own credentials.
+
+The Secret must contain the following keys:
+
+- `MONGO_USERNAME`
+- `MONGO_PASSWORD`
+- `MONGODB_URL`
+
+Ensure that the MongoDB connection string contains the same
+username and password configured for the database.
+
+Apply the configured Secret securely before deploying
+the application.
+
+Do not apply the demonstration Secret with its default
+credentials to a production environment.
+
+### AWS Authentication
+
+GitHub Actions authenticates to AWS using OpenID Connect (OIDC).
+
+The workflow assumes an AWS IAM Role and obtains temporary
+credentials without storing permanent AWS Access Keys
+in GitHub.
+
+### Security Best Practices
+
+- Never commit real credentials to GitHub.
+- Use strong and unique database passwords.
+- Follow the principle of least privilege.
+- Rotate credentials periodically.
+- Restrict access to Kubernetes Secrets using RBAC.
+- Use AWS Secrets Manager for production environments.
+- Enable encryption at rest for sensitive data.
+
+Kubernetes Secrets are not a substitute for a dedicated
+secrets management solution.
 
 ---
 
@@ -205,7 +276,8 @@ kubectl get pvc -n namegen
 
 ## Result
 
-The application is automatically built and deployed after every push to the **main** branch.
+The application is automatically built and deployed when
+the GitHub Actions workflow is manually triggered.
 
 The deployment includes:
 
